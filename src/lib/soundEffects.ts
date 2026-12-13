@@ -315,7 +315,11 @@ export function stopSantaVoice(): void {
     st.speechTimeoutId = null;
   }
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore mobile Safari/Android WebView speechSynthesis cancel errors
+    }
   }
 }
 
@@ -488,23 +492,52 @@ export function playSantaVoice(enabled = true): void {
   if (!enabled) return;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
 
-  duckChristmasMusic(2100, 0.12);
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
 
-  const synth = window.speechSynthesis;
-  synth.cancel();
+    const voices = synth.getVoices();
+    // Skip blocking TTS if mobile browser has no voices registered yet
+    if (!Array.isArray(voices)) return;
 
-  const utterance = new SpeechSynthesisUtterance("Merry Christmas!");
-  utterance.pitch = 0.96;
-  utterance.rate = 0.92;
-  utterance.volume = 0.72;
+    duckChristmasMusic(2100, 0.12);
+    synth.cancel();
 
-  const voices = synth.getVoices();
-  const chosenVoice = selectSoftMaleVoice(voices);
-  if (chosenVoice) {
-    utterance.voice = chosenVoice;
+    const utterance = new SpeechSynthesisUtterance("Merry Christmas!");
+    utterance.pitch = 0.96;
+    utterance.rate = 0.92;
+    utterance.volume = 0.72;
+
+    const chosenVoice = selectSoftMaleVoice(voices);
+    if (chosenVoice) {
+      utterance.voice = chosenVoice;
+    }
+
+    let settled = false;
+    const guardTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try {
+          synth.cancel();
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    }, 3200);
+
+    const markSettled = () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(guardTimer);
+      }
+    };
+    utterance.onend = markSettled;
+    utterance.onerror = markSettled;
+
+    synth.speak(utterance);
+  } catch {
+    // Gracefully skip speech synthesis on unsupported mobile browsers
   }
-
-  synth.speak(utterance);
 }
 
 export function playDeliveryFanfare(enabled = true): void {

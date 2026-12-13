@@ -119,7 +119,7 @@ export function NiceListDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs"
+            className="fixed inset-0 z-40 bg-black/60"
             aria-hidden="true"
           />
 
@@ -153,7 +153,7 @@ export function NiceListDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="Close Nice List"
-                className="cursor-pointer rounded-full p-2 text-slate-500 transition hover:bg-slate-200/70 hover:text-[#1E293B]"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer touch-manipulation items-center justify-center rounded-full p-2 text-slate-500 transition hover:bg-slate-200/70 hover:text-[#1E293B]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -198,17 +198,18 @@ export function NiceListDrawer({
                         saveBudgetCap(val);
                       }
                     }}
-                    className="w-full rounded-lg border border-[#D97706]/40 bg-white py-1 pr-2 pl-6 font-mono text-xs font-bold text-[#1E293B] focus:border-[#D97706] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-lg border border-[#D97706]/40 bg-white py-1.5 pr-2 pl-6 font-mono text-base font-bold text-[#1E293B] focus:border-[#D97706] focus:outline-none sm:min-h-0 sm:py-1 sm:text-xs"
                   />
                 </div>
               </div>
 
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                 <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${progressPercent}%` }}
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: progressPercent / 100 }}
                   transition={{ duration: 0.35, ease: "easeOut" }}
-                  className={`h-full rounded-full ${
+                  style={{ transformOrigin: "left" }}
+                  className={`h-full w-full rounded-full will-change-transform ${
                     isOverCap
                       ? "bg-[#B91C1C]"
                       : isNearCap
@@ -279,7 +280,7 @@ export function NiceListDrawer({
                               href={shopUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#1E293B]/15 px-2.5 py-1 text-[11px] font-semibold text-[#1E293B] transition hover:border-[#D97706] hover:bg-amber-50"
+                              className="inline-flex min-h-[44px] touch-manipulation items-center gap-1 rounded-lg border border-[#1E293B]/15 px-3 py-1.5 text-[11px] font-semibold text-[#1E293B] transition hover:border-[#D97706] hover:bg-amber-50 sm:min-h-[32px] sm:px-2.5 sm:py-1"
                             >
                               <ExternalLink className="h-3 w-3" aria-hidden="true" />
                               Amazon
@@ -288,7 +289,7 @@ export function NiceListDrawer({
                               type="button"
                               onClick={() => onRemoveItem(item.id)}
                               aria-label={`Remove ${item.winning_gift} from Nice List`}
-                              className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-[#B91C1C]"
+                              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer touch-manipulation items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-[#B91C1C] sm:min-h-[32px] sm:min-w-[32px]"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -306,7 +307,7 @@ export function NiceListDrawer({
                 <button
                   type="button"
                   onClick={() => void handleCopyNiceList()}
-                  className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#D97706] bg-amber-50 px-4 py-2.5 text-xs font-bold text-[#1E293B] transition hover:bg-amber-100"
+                  className="flex min-h-[44px] flex-1 cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl border border-[#D97706] bg-amber-50 px-4 py-2.5 text-xs font-bold text-[#1E293B] transition hover:bg-amber-100"
                 >
                   {copied ? (
                     <>
@@ -323,7 +324,7 @@ export function NiceListDrawer({
                 <button
                   type="button"
                   onClick={onClearAll}
-                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#B91C1C]/30 bg-rose-50/70 px-4 py-2.5 text-xs font-bold text-[#B91C1C] transition hover:bg-rose-100"
+                  className="flex min-h-[44px] cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-[#B91C1C]/30 bg-rose-50/70 px-4 py-2.5 text-xs font-bold text-[#B91C1C] transition hover:bg-rose-100"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Clear

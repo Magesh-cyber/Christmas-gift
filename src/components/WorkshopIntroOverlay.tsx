@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CrystalSnowflake } from "@/components/CrystalSnowflake";
 import {
   GoldenBellsSvg,
@@ -667,6 +667,7 @@ export function WorkshopIntroOverlay({
   onSkip,
 }: WorkshopIntroOverlayProps) {
   const [isOpening, setIsOpening] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   const handleEnterClick = useCallback(() => {
     if (isOpening) return;
@@ -675,8 +676,8 @@ export function WorkshopIntroOverlay({
     setTimeout(() => {
       onFinishOpen();
       setIsOpening(false);
-    }, 1220);
-  }, [isOpening, onBeginOpen, onFinishOpen]);
+    }, prefersReducedMotion ? 320 : 1220);
+  }, [isOpening, onBeginOpen, onFinishOpen, prefersReducedMotion]);
 
   useEffect(() => {
     if (!isOpen || isOpening) return;
@@ -711,7 +712,7 @@ export function WorkshopIntroOverlay({
             <button
               type="button"
               onClick={onToggleSound}
-              className="fixed top-4 left-4 z-50 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-200/35 bg-[#071713]/75 px-3.5 py-1.5 text-xs font-semibold text-amber-100 backdrop-blur-md shadow-md transition hover:border-amber-300/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+              className="fixed top-3 left-3 z-50 inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-amber-200/35 bg-[#071713]/88 px-3.5 py-2 text-xs font-semibold text-amber-100 shadow-md transition hover:border-amber-300/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:top-4 sm:left-4"
             >
               <span>{soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF"}</span>
             </button>
@@ -722,7 +723,7 @@ export function WorkshopIntroOverlay({
             <button
               type="button"
               onClick={onSkip}
-              className="fixed top-4 right-4 z-50 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-200/35 bg-[#071713]/75 px-3.5 py-1.5 text-xs font-semibold text-amber-100 backdrop-blur-md shadow-md transition hover:border-amber-300/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+              className="fixed top-3 right-3 z-50 inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-amber-200/35 bg-[#071713]/88 px-3.5 py-2 text-xs font-semibold text-amber-100 shadow-md transition hover:border-amber-300/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:top-4 sm:right-4"
             >
               <span>Skip ⏩</span>
             </button>
@@ -803,14 +804,14 @@ export function WorkshopIntroOverlay({
               <motion.div
                 initial={{ rotateY: 0 }}
                 animate={{ rotateY: isOpening ? -95 : 0 }}
-                transition={{ duration: 1.2, ease: "easeInOut" }}
+                transition={{ duration: prefersReducedMotion ? 0.25 : 1.2, ease: "easeInOut" }}
                 style={{
                   transformOrigin: "left center",
                   transformStyle: "preserve-3d",
                   background:
                     "repeating-linear-gradient(90deg, rgba(255,255,255,0.024) 0px, rgba(255,255,255,0.024) 2px, transparent 2px, transparent 26px), linear-gradient(155deg, #6B321C 0%, #481E10 52%, #291008 100%)",
                 }}
-                className="relative h-full w-1/2 border-r-2 border-[#160804] shadow-[inset_-12px_0_26px_rgba(0,0,0,0.58),inset_3px_3px_0_rgba(253,230,138,0.08)]"
+                className="relative h-full w-1/2 border-r-2 border-[#160804] shadow-[inset_-12px_0_26px_rgba(0,0,0,0.58),inset_3px_3px_0_rgba(253,230,138,0.08)] will-change-transform"
               >
                 {/* Upper Ornate Carved Panel */}
                 <div className="pointer-events-none absolute inset-x-4 top-8 bottom-[39%] sm:inset-x-8 sm:top-10">
@@ -847,14 +848,14 @@ export function WorkshopIntroOverlay({
               <motion.div
                 initial={{ rotateY: 0 }}
                 animate={{ rotateY: isOpening ? 95 : 0 }}
-                transition={{ duration: 1.2, ease: "easeInOut" }}
+                transition={{ duration: prefersReducedMotion ? 0.25 : 1.2, ease: "easeInOut" }}
                 style={{
                   transformOrigin: "right center",
                   transformStyle: "preserve-3d",
                   background:
                     "repeating-linear-gradient(90deg, rgba(255,255,255,0.024) 0px, rgba(255,255,255,0.024) 2px, transparent 2px, transparent 26px), linear-gradient(205deg, #6B321C 0%, #481E10 52%, #291008 100%)",
                 }}
-                className="relative h-full w-1/2 border-l-2 border-[#160804] shadow-[inset_12px_0_26px_rgba(0,0,0,0.58),inset_-3px_3px_0_rgba(253,230,138,0.08)]"
+                className="relative h-full w-1/2 border-l-2 border-[#160804] shadow-[inset_12px_0_26px_rgba(0,0,0,0.58),inset_-3px_3px_0_rgba(253,230,138,0.08)] will-change-transform"
               >
                 {/* Upper Ornate Carved Panel */}
                 <div className="pointer-events-none absolute inset-x-4 top-8 bottom-[39%] sm:inset-x-8 sm:top-10">
@@ -895,53 +896,49 @@ export function WorkshopIntroOverlay({
                     : { opacity: 1, scale: 1 }
                 }
                 transition={{ duration: 0.38, ease: "easeOut" }}
-                className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between px-4 py-8 text-center sm:py-10"
+                className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between px-3 pt-16 pb-7 text-center will-change-transform sm:px-4 sm:py-10"
               >
                 <motion.div
-                  initial={{ opacity: 0, y: -10 }}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.55, ease: "easeOut" }}
-                  className="relative max-w-lg rounded-2xl border border-amber-300/35 bg-[#071713]/72 px-6 py-3.5 shadow-[0_12px_30px_rgba(0,0,0,0.55)] backdrop-blur-md"
+                  className="relative w-full max-w-[300px] rounded-2xl border border-amber-300/35 bg-[#071713]/88 px-4 py-2.5 shadow-[0_12px_30px_rgba(0,0,0,0.55)] sm:max-w-lg sm:px-6 sm:py-3.5"
                 >
-                  <PeppermintStickSvg className="absolute -top-3 -left-3 h-8 w-7 -rotate-20" />
-                  <GoldenBellsSvg className="absolute -top-3.5 -right-3.5 h-8 w-8 rotate-12" />
-                  <span className="block font-display text-[10px] font-bold tracking-[0.28em] text-amber-300 uppercase sm:text-[11px]">
+                  <PeppermintStickSvg className="absolute -top-2.5 -left-2.5 h-6 w-5 -rotate-20 sm:-top-3 sm:-left-3 sm:h-8 sm:w-7" />
+                  <GoldenBellsSvg className="absolute -top-3 -right-3 h-7 w-7 rotate-12 sm:-top-3.5 sm:-right-3.5 sm:h-8 sm:w-8" />
+                  <span className="block font-display text-[9px] font-bold tracking-[0.22em] text-amber-300 uppercase sm:text-[11px] sm:tracking-[0.28em]">
                     North Pole Workshop
                   </span>
-                  <h1 className="text-gold-emboss mt-1.5 font-display text-2xl font-bold tracking-wide text-[#FAF7F2] sm:text-3xl">
+                  <h1 className="text-gold-emboss mt-1 font-display text-lg font-bold tracking-wide text-[#FAF7F2] sm:mt-1.5 sm:text-3xl">
                     Santa&apos;s Workshop Gift Finder
                   </h1>
-                  <p className="mt-1.5 font-serif text-sm italic text-amber-100/90 sm:text-base">
+                  <p className="mt-1 font-serif text-xs italic text-amber-100/90 sm:mt-1.5 sm:text-base">
                     Handpicked holiday gifts, debated by the elves.
                   </p>
                 </motion.div>
 
                 <motion.div
-                  initial={{ opacity: 0, y: 12, scale: 0.94 }}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.94 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.55, delay: 0.15, ease: "easeOut" }}
-                  className="pointer-events-auto mb-6 sm:mb-8"
+                  className="pointer-events-auto mb-5 sm:mb-8"
                 >
                   <motion.button
                     type="button"
                     onClick={handleEnterClick}
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.96 }}
-                    animate={{
-                      boxShadow: [
-                        "0 0 0 0 rgba(251, 191, 36, 0.45), 0 12px 32px rgba(0, 0, 0, 0.7)",
-                        "0 0 0 10px rgba(251, 191, 36, 0.14), 0 14px 38px rgba(185, 28, 28, 0.65)",
-                        "0 0 0 0 rgba(251, 191, 36, 0.45), 0 12px 32px rgba(0, 0, 0, 0.7)",
-                      ],
-                    }}
+                    whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : { scale: [1, 1.03, 1] }
+                    }
                     transition={{
-                      boxShadow: {
-                        duration: 2.1,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      },
+                      duration: 2.1,
+                      repeat: Infinity,
+                      ease: "easeInOut",
                     }}
-                    className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border-2 border-amber-300/90 bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#991B1B] px-7 py-3.5 font-display text-sm font-bold tracking-wider text-[#FAF7F2] shadow-2xl transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:text-base"
+                    className="inline-flex min-h-[48px] cursor-pointer touch-manipulation items-center gap-2 rounded-full border-2 border-amber-300/90 bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#991B1B] px-5 py-3 font-display text-xs font-bold tracking-wider text-[#FAF7F2] shadow-[0_12px_32px_rgba(185,28,28,0.58)] will-change-transform transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:gap-2.5 sm:px-7 sm:py-3.5 sm:text-base"
                   >
                     <WaxSealBadgeIcon />
                     <span>✨ Enter Santa&apos;s Workshop</span>

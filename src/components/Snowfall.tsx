@@ -44,7 +44,7 @@ const SILVER_FORE_FLAKES: FlakeSpec[] = [
   { left: "92%", size: "25px", opacity: 0.64, duration: "10.9s", delay: "-5s", drift: "-28px" },
 ];
 
-function renderLayer(flakes: FlakeSpec[], prefix: string) {
+function renderLayer(flakes: FlakeSpec[], prefix: string, mobileLimit: number) {
   return flakes.map((flake, index) => {
     const style = {
       left: flake.left,
@@ -57,7 +57,13 @@ function renderLayer(flakes: FlakeSpec[], prefix: string) {
     } as CSSProperties;
 
     return (
-      <span key={`${prefix}-${index}`} className="snowflake" style={style}>
+      <span
+        key={`${prefix}-${index}`}
+        className={`snowflake will-change-transform ${
+          index >= mobileLimit ? "hidden sm:block" : ""
+        }`}
+        style={style}
+      >
         <CrystalSnowflake variant={index} />
       </span>
     );
@@ -75,8 +81,8 @@ export function Snowfall() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-20 overflow-hidden"
       >
-        {renderLayer(SILVER_MID_FLAKES, "silver-mid")}
-        {renderLayer(SILVER_FORE_FLAKES, "silver-fore")}
+        {renderLayer(SILVER_MID_FLAKES, "silver-mid", 12)}
+        {renderLayer(SILVER_FORE_FLAKES, "silver-fore", 4)}
       </div>
     </>
   );

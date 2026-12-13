@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import type { ElfName } from "@/types/workshop";
 
 interface ElfAvatarProps {
@@ -129,6 +129,7 @@ function PipPortrait() {
 }
 
 export function ElfAvatar({ elf, size = "md", isActive = false }: ElfAvatarProps) {
+  const prefersReducedMotion = useReducedMotion();
   const sizeClass =
     size === "sm"
       ? "h-8 w-8"
@@ -146,7 +147,7 @@ export function ElfAvatar({ elf, size = "md", isActive = false }: ElfAvatarProps
   return (
     <motion.div
       animate={
-        isActive
+        isActive && !prefersReducedMotion
           ? {
               scale: [1, 1.15, 1.05],
               rotate: [0, -7, 6, 0],
@@ -154,11 +155,11 @@ export function ElfAvatar({ elf, size = "md", isActive = false }: ElfAvatarProps
           : { scale: 1, rotate: 0 }
       }
       transition={
-        isActive
+        isActive && !prefersReducedMotion
           ? { duration: 0.6, ease: "easeOut" }
           : { duration: 0.25 }
       }
-      className={`relative shrink-0 overflow-hidden rounded-full shadow-sm ${sizeClass} ${
+      className={`relative shrink-0 overflow-hidden rounded-full shadow-sm will-change-transform ${sizeClass} ${
         isActive ? `ring-3 shadow-lg ${ringColor}` : "ring-1 ring-black/15"
       }`}
     >

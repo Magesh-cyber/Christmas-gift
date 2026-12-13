@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Clock,
   DollarSign,
@@ -90,6 +90,7 @@ export function RecipientForm({
 }: RecipientFormProps) {
   const [interestDraft, setInterestDraft] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const commitDraftTokens = (raw: string): string[] => {
     const tokens = raw
@@ -202,7 +203,7 @@ export function RecipientForm({
             Quick Ideas
           </span>
 
-          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <div className="mt-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pt-3 pb-1.5 sm:mt-3 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pt-0 sm:pb-0">
             {DEMO_PRESETS.map((preset, idx) => {
               const isActive = activePresetId === preset.id;
               const tiltClass =
@@ -221,7 +222,7 @@ export function RecipientForm({
                     setFormError(null);
                     onSelectPreset(preset);
                   }}
-                  className={`group relative cursor-pointer rounded-lg border px-2.5 pt-4 pb-2.5 text-left shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] disabled:cursor-not-allowed disabled:opacity-60 ${tiltClass} ${
+                  className={`group relative min-h-[44px] min-w-[152px] shrink-0 snap-start cursor-pointer touch-manipulation rounded-lg border px-2.5 pt-4 pb-2.5 text-left shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-0 ${tiltClass} ${
                     isActive
                       ? "border-[#B91C1C] bg-[#B91C1C] text-white shadow-md"
                       : "border-[#D97706]/45 bg-amber-50/75 text-[#1E293B] hover:border-[#B91C1C] hover:bg-white"
@@ -268,7 +269,7 @@ export function RecipientForm({
                 if (formError) setFormError(null);
               }}
               placeholder='e.g., "Roommate", "Dad", "Secret Santa"'
-              className="mt-1.5 w-full rounded-xl border border-[#1E293B]/15 bg-white px-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-slate-400 focus:border-[#D97706] focus:outline-none focus:ring-2 focus:ring-[#D97706]/25"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#1E293B]/15 bg-white px-3.5 py-2.5 text-base text-[#1E293B] placeholder:text-slate-400 focus:border-[#D97706] focus:outline-none focus:ring-2 focus:ring-[#D97706]/25 sm:text-sm"
             />
           </div>
 
@@ -330,13 +331,13 @@ export function RecipientForm({
                   }}
                   onKeyDown={handleInterestKeyDown}
                   placeholder="e.g., espresso, vinyl records, hiking..."
-                  className="w-full bg-transparent px-1 py-1 text-sm text-[#1E293B] placeholder:text-slate-400 focus:outline-none"
+                  className="w-full bg-transparent px-1 py-1.5 text-base text-[#1E293B] placeholder:text-slate-400 focus:outline-none sm:py-1 sm:text-sm"
                 />
                 {interestDraft.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={handleAddDraft}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#071713] px-2.5 py-1 text-xs font-semibold text-[#FAF7F2] transition hover:bg-[#071713]/90"
+                    className="inline-flex min-h-[40px] shrink-0 cursor-pointer touch-manipulation items-center gap-1 rounded-lg bg-[#071713] px-3 py-1.5 text-xs font-semibold text-[#FAF7F2] transition hover:bg-[#071713]/90"
                   >
                     <Plus className="h-3 w-3" aria-hidden="true" />
                     Add
@@ -397,7 +398,7 @@ export function RecipientForm({
                     onChangeBudget(Number.isFinite(val) ? val : 0);
                     if (formError) setFormError(null);
                   }}
-                  className="w-full rounded-xl border border-[#1E293B]/15 bg-white py-1.5 pr-2.5 pl-6 font-mono text-xs font-semibold text-[#1E293B] focus:border-[#D97706] focus:outline-none focus:ring-2 focus:ring-[#D97706]/25"
+                  className="min-h-[44px] w-full rounded-xl border border-[#1E293B]/15 bg-white py-2 pr-2.5 pl-6 font-mono text-base font-semibold text-[#1E293B] focus:border-[#D97706] focus:outline-none focus:ring-2 focus:ring-[#D97706]/25 sm:min-h-0 sm:py-1.5 sm:text-xs"
                 />
               </div>
 
@@ -412,7 +413,7 @@ export function RecipientForm({
                         onChangeBudget(pill);
                         if (formError) setFormError(null);
                       }}
-                      className={`cursor-pointer rounded-full border px-2.5 py-1 font-mono text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] ${
+                      className={`min-h-[44px] min-w-[44px] cursor-pointer touch-manipulation rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] sm:min-h-[32px] sm:min-w-0 sm:px-2.5 sm:py-1 ${
                         selected
                           ? "border-[#071713] bg-[#071713] text-amber-300"
                           : "border-[#1E293B]/15 bg-white text-[#1E293B] hover:border-[#D97706] hover:bg-amber-50"
@@ -440,7 +441,7 @@ export function RecipientForm({
                     key={option.value}
                     type="button"
                     onClick={() => onChangeVibe(option.value)}
-                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] ${
+                    className={`flex min-h-[44px] cursor-pointer touch-manipulation items-start gap-2.5 rounded-xl border p-2.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] ${
                       isSelected
                         ? "border-[#B91C1C] bg-rose-50/75 shadow-xs ring-1 ring-[#B91C1C]/20"
                         : "border-[#1E293B]/12 bg-white hover:border-[#D97706]/60 hover:bg-amber-50/40"
@@ -478,25 +479,19 @@ export function RecipientForm({
             </p>
           )}
 
-          {/* Pulsing Festive CTA */}
+          {/* Pulsing Festive CTA (GPU-only transform/opacity) */}
           <motion.button
             type="submit"
             disabled={isLoading}
-            whileHover={isLoading ? undefined : { scale: 1.015 }}
-            whileTap={isLoading ? undefined : { scale: 0.985 }}
+            whileHover={isLoading || prefersReducedMotion ? undefined : { scale: 1.015 }}
+            whileTap={isLoading || prefersReducedMotion ? undefined : { scale: 0.985 }}
             animate={
-              isLoading
+              isLoading || prefersReducedMotion
                 ? undefined
-                : {
-                    boxShadow: [
-                      "0 0 0 0 rgba(217, 119, 6, 0.35), 0 8px 20px rgba(185, 28, 28, 0.3)",
-                      "0 0 0 6px rgba(217, 119, 6, 0.14), 0 8px 26px rgba(185, 28, 28, 0.45)",
-                      "0 0 0 0 rgba(217, 119, 6, 0.35), 0 8px 20px rgba(185, 28, 28, 0.3)",
-                    ],
-                  }
+                : { scale: [1, 1.012, 1] }
             }
             transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/60 bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#B91C1C] px-5 py-3.5 font-display text-sm font-bold tracking-wider text-[#FAF7F2] transition hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] disabled:cursor-not-allowed disabled:opacity-70"
+            className="flex min-h-[48px] w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/60 bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#B91C1C] px-5 py-3.5 font-display text-sm font-bold tracking-wider text-[#FAF7F2] shadow-[0_8px_22px_rgba(185,28,28,0.38)] will-change-transform transition hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isLoading ? (
               <>

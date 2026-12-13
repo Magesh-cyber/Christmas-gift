@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { DeliberationRoom } from "@/components/DeliberationRoom";
 import { FairyLights } from "@/components/FairyLights";
 import { NiceListDrawer } from "@/components/NiceListDrawer";
@@ -122,6 +122,8 @@ export default function Home() {
   const [budget, setBudget] = useState<number>(50);
   const [vibe, setVibe] = useState<VibeOption>("Balanced");
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const deliberationRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -182,8 +184,12 @@ export default function Home() {
   }, [soundEnabled]);
 
   useEffect(() => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
+    try {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+      }
+    } catch {
+      // Ignore speechSynthesis errors on unsupported mobile browsers
     }
     return () => {
       stopChristmasMusic();
@@ -218,6 +224,16 @@ export default function Home() {
     );
   }, [result, savedGifts, activeBrief.recipient]);
 
+  const scrollToDeliberationRoom = () => {
+    if (typeof window === "undefined") return;
+    requestAnimationFrame(() => {
+      deliberationRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  };
+
   const runDeliberation = async (params: {
     recipient: string;
     interests: string[];
@@ -227,6 +243,7 @@ export default function Home() {
     previousGift?: string;
     bribe?: WorkshopBribe | null;
   }) => {
+    if (isLoading) return;
     unlockAudio();
     setIsLoading(true);
     setError(null);
@@ -236,6 +253,7 @@ export default function Home() {
       budget: params.budget,
       vibe: params.vibe,
     });
+    scrollToDeliberationRoom();
 
     try {
       const response = await fetch("/api/deliberate", {
@@ -360,8 +378,12 @@ export default function Home() {
 
   const handleBeginIntroOpen = () => {
     unlockAudio();
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
+    try {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+      }
+    } catch {
+      // Ignore speechSynthesis errors on unsupported mobile browsers
     }
     playDoorEntranceChime(soundEnabled);
     if (soundEnabled) {
@@ -423,9 +445,9 @@ export default function Home() {
       />
 
       <motion.main
-        animate={{ scale: workshopScale }}
+        animate={prefersReducedMotion ? undefined : { scale: workshopScale }}
         transition={{ duration: 1.05, ease: "easeInOut" }}
-        className="relative z-30 mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pt-3 pb-24 sm:px-6 lg:min-h-0 lg:px-8 lg:pt-4 lg:pb-20"
+        className="relative z-30 mx-auto flex w-full max-w-7xl flex-1 flex-col px-3 pt-3 pb-24 will-change-transform sm:px-6 lg:min-h-0 lg:px-8 lg:pt-4 lg:pb-20"
       >
         <div className="grid grid-cols-1 items-stretch gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5 lg:h-full lg:min-h-0">
@@ -457,7 +479,10 @@ export default function Home() {
             />
           </div>
 
-          <div className="lg:col-span-7 lg:h-full lg:min-h-0">
+          <div
+            ref={deliberationRef}
+            className="scroll-mt-4 lg:col-span-7 lg:h-full lg:min-h-0"
+          >
             <DeliberationRoom
               deliberationId={deliberationId}
               result={result}

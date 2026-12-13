@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   Award,
@@ -221,22 +221,27 @@ function GoldFiligreeCorner({ className = "" }: { className?: string }) {
 }
 
 function SantaDeliveryBox({
+  boxRef,
   isBursting,
   onUnwrap,
 }: {
+  boxRef?: RefObject<HTMLDivElement | null>;
   isBursting: boolean;
   onUnwrap: () => void;
 }) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      ref={boxRef}
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.96 }}
+      animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 200, damping: 22 }}
       style={{
         background:
           "radial-gradient(ellipse 75% 65% at 52% 40%, #3b1d0e 0%, #1c1610 48%, #071713 100%)",
       }}
-      className="relative mt-4 overflow-hidden rounded-2xl border border-[#D97706]/65 px-5 py-6 text-center text-[#FAF7F2] shadow-[0_18px_42px_rgba(0,0,0,0.5)]"
+      className="relative mt-4 scroll-mt-4 overflow-hidden rounded-2xl border border-[#D97706]/65 px-4 py-6 text-center text-[#FAF7F2] shadow-[0_18px_42px_rgba(0,0,0,0.5)] will-change-transform sm:px-5"
     >
       {/* Subtle Inner Gold Filigree Frame & Corner Flourishes */}
       <div
@@ -248,7 +253,7 @@ function SantaDeliveryBox({
       <GoldFiligreeCorner className="absolute bottom-3 left-3 -rotate-90" />
       <GoldFiligreeCorner className="absolute right-3 bottom-3 rotate-180" />
 
-      {/* Drifting Golden Candlelight Dust Particles */}
+      {/* Drifting Golden Candlelight Dust Particles (trimmed on mobile) */}
       {GOLDEN_DUST.map((particle, idx) => (
         <motion.span
           key={idx}
@@ -259,18 +264,28 @@ function SantaDeliveryBox({
             width: particle.size,
             height: particle.size,
           }}
-          animate={{
-            y: [0, -14, 0],
-            x: [0, idx % 2 === 0 ? 6 : -6, 0],
-            opacity: [0.25, 0.9, 0.25],
-          }}
-          transition={{
-            duration: particle.dur,
-            delay: particle.delay,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="pointer-events-none absolute rounded-full bg-amber-200 shadow-[0_0_8px_rgba(252,211,77,0.8)]"
+          animate={
+            prefersReducedMotion
+              ? { opacity: 0.55 }
+              : {
+                  y: [0, -14, 0],
+                  x: [0, idx % 2 === 0 ? 6 : -6, 0],
+                  opacity: [0.25, 0.9, 0.25],
+                }
+          }
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : {
+                  duration: particle.dur,
+                  delay: particle.delay,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }
+          }
+          className={`pointer-events-none absolute rounded-full bg-amber-200 will-change-transform ${
+            idx % 2 === 1 ? "hidden sm:block" : ""
+          }`}
         />
       ))}
 
@@ -289,9 +304,9 @@ function SantaDeliveryBox({
           <motion.button
             type="button"
             onClick={onUnwrap}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            className="group relative flex cursor-pointer flex-col items-center focus:outline-none"
+            whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+            className="group relative flex min-h-[44px] cursor-pointer touch-manipulation flex-col items-center focus:outline-none"
           >
             {/* Confetti Burst on Unwrap */}
             {isBursting &&
@@ -314,31 +329,35 @@ function SantaDeliveryBox({
               ))}
 
             <motion.div
-              initial={{ y: 10, opacity: 0, scale: 0.92 }}
+              initial={prefersReducedMotion ? { opacity: 0 } : { y: 10, opacity: 0, scale: 0.92 }}
               animate={
                 isBursting
                   ? { scale: [1, 1.15, 0.88], y: [0, -8, 0] }
-                  : {
-                      opacity: 1,
-                      scale: 1,
-                      y: [0, -4, 0],
-                    }
+                  : prefersReducedMotion
+                    ? { opacity: 1, scale: 1 }
+                    : {
+                        opacity: 1,
+                        scale: 1,
+                        y: [0, -4, 0],
+                      }
               }
               transition={
                 isBursting
                   ? { duration: 0.38, ease: "easeOut" }
-                  : {
-                      opacity: { duration: 0.35 },
-                      scale: { type: "spring", stiffness: 185, damping: 16 },
-                      y: { duration: 2.1, repeat: Infinity, ease: "easeInOut" },
-                    }
+                  : prefersReducedMotion
+                    ? { duration: 0.25 }
+                    : {
+                        opacity: { duration: 0.35 },
+                        scale: { type: "spring", stiffness: 185, damping: 16 },
+                        y: { duration: 2.1, repeat: Infinity, ease: "easeInOut" },
+                      }
               }
-              className="relative"
+              className="relative will-change-transform"
             >
               {/* Warm Radial Spotlight Pool Beneath Gift Box */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-2 left-1/2 h-10 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(251,191,36,0.48)_0%,rgba(217,119,6,0.16)_52%,transparent_76%)] blur-sm"
+                className="pointer-events-none absolute -bottom-2 left-1/2 h-10 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(251,191,36,0.48)_0%,rgba(217,119,6,0.16)_52%,transparent_76%)]"
               />
 
               {/* Luxury Velvet Crimson Box + Brushed Metallic Gold Foil Ribbon */}
@@ -515,9 +534,9 @@ function SantaDeliveryBox({
             </motion.div>
 
             <motion.span
-              animate={{ scale: [1, 1.04, 1] }}
+              animate={prefersReducedMotion ? undefined : { scale: [1, 1.04, 1] }}
               transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-              className="mt-1.5 inline-flex items-center gap-2 rounded-full border border-amber-300/75 bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#991B1B] px-5 py-2 font-display text-xs font-bold tracking-wider text-[#FAF7F2] shadow-[0_6px_20px_rgba(185,28,28,0.45)] transition group-hover:brightness-110 sm:text-sm"
+              className="mt-1.5 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-amber-300/75 bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#991B1B] px-5 py-2.5 font-display text-xs font-bold tracking-wider text-[#FAF7F2] shadow-[0_6px_20px_rgba(185,28,28,0.45)] will-change-transform transition group-hover:brightness-110 sm:text-sm"
             >
               <Sparkles className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />
               Click to Unwrap Santa&apos;s Verdict
@@ -525,11 +544,11 @@ function SantaDeliveryBox({
           </motion.button>
         </div>
 
-        {/* Glassmorphic Replay Voice Button */}
+        {/* Replay Voice Button */}
         <button
           type="button"
           onClick={() => playDeliveryFanfare(true)}
-          className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-300/30 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-amber-100 backdrop-blur-md shadow-sm transition hover:border-amber-300/60 hover:bg-white/18 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          className="mt-4 inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-amber-300/35 bg-[#FAF7F2]/12 px-4 py-2 text-xs font-medium tracking-wide text-amber-100 shadow-sm transition hover:border-amber-300/60 hover:bg-[#FAF7F2]/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
         >
           <span>🔊 Merry Christmas!</span>
         </button>
@@ -630,7 +649,7 @@ export function DeliberationRoom({
           <button
             type="button"
             onClick={onRetryLast}
-            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#B91C1C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
+            className="mt-6 inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-2 rounded-xl bg-[#B91C1C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Try Summoning Again
@@ -733,21 +752,30 @@ function ActiveDeliberation({
 
   const soundRef = useRef(soundEnabled);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const giftRevealRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     soundRef.current = soundEnabled;
   }, [soundEnabled]);
 
-  // Smoothly auto-scroll inside the Deliberation Room panel as content progresses
+  // Smoothly scroll to the wrapped present when delivery completes, and keep panel scrolled during debate
   useEffect(() => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
     const timer = setTimeout(() => {
-      el.scrollTo({
-        top: el.scrollHeight,
-        behavior: "smooth",
-      });
-    }, 65);
+      if (isDeliveryReady && !isUnwrapped && giftRevealRef.current) {
+        giftRevealRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+        return;
+      }
+      const el = scrollContainerRef.current;
+      if (el) {
+        el.scrollTo({
+          top: el.scrollHeight,
+          behavior: "smooth",
+        });
+      }
+    }, 80);
     return () => clearTimeout(timer);
   }, [visibleCount, isDeliveryReady, isUnwrapped, showVetoBox]);
 
@@ -858,7 +886,7 @@ function ActiveDeliberation({
             <button
               type="button"
               onClick={handleSkipAnimation}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#1E293B]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#1E293B] shadow-xs transition hover:border-[#D97706] hover:bg-amber-50"
+              className="inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-[#1E293B]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#1E293B] shadow-xs transition hover:border-[#D97706] hover:bg-amber-50 sm:min-h-[34px] sm:px-3 sm:py-1.5"
             >
               <FastForward className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
               Skip Animation
@@ -879,10 +907,11 @@ function ActiveDeliberation({
 
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
             <motion.div
-              initial={{ width: "16%" }}
-              animate={{ width: `${moodPercent}%` }}
-              transition={{ duration: 0.45, ease: "easeOut" }}
-              className="h-full rounded-full bg-gradient-to-r from-emerald-600 via-[#D97706] to-[#B91C1C]"
+              initial={{ scaleX: 0.16 }}
+              animate={{ scaleX: moodPercent / 100 }}
+              transition={{ duration: 0.42, ease: "easeOut" }}
+              style={{ transformOrigin: "left" }}
+              className="h-full w-full rounded-full bg-gradient-to-r from-emerald-600 via-[#D97706] to-[#B91C1C] will-change-transform"
             />
           </div>
 
@@ -983,6 +1012,7 @@ function ActiveDeliberation({
           {isDeliveryReady && !isUnwrapped && (
             <SantaDeliveryBox
               key="santa-delivery"
+              boxRef={giftRevealRef}
               isBursting={isBursting}
               onUnwrap={handleUnwrapPresent}
             />
@@ -1147,7 +1177,7 @@ function ActiveDeliberation({
                   onChange={(e) => setPersonalNote(e.target.value)}
                   placeholder='Add a personal holiday note to the Gift Tag (e.g., "Do not open before midnight!")...'
                   aria-label="Personal holiday note for gift tag"
-                  className="w-full rounded-xl border border-[#D97706]/35 bg-white/90 px-3.5 py-2 text-xs text-[#1E293B] placeholder:text-slate-400 focus:border-[#D97706] focus:outline-none focus:ring-2 focus:ring-[#D97706]/20"
+                  className="min-h-[44px] w-full rounded-xl border border-[#D97706]/35 bg-white/90 px-3.5 py-2 text-base text-[#1E293B] placeholder:text-slate-400 focus:border-[#D97706] focus:outline-none focus:ring-2 focus:ring-[#D97706]/20 sm:min-h-0 sm:text-xs"
                 />
               </div>
 
@@ -1157,7 +1187,7 @@ function ActiveDeliberation({
                   href={amazonSearchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#071713] px-3.5 py-2 text-xs font-bold text-[#FAF7F2] shadow-xs transition hover:bg-[#071713]/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+                  className="inline-flex min-h-[44px] touch-manipulation items-center gap-1.5 rounded-xl bg-[#071713] px-3.5 py-2 text-xs font-bold text-[#FAF7F2] shadow-xs transition hover:bg-[#071713]/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                   Find Gift on Amazon
@@ -1167,7 +1197,7 @@ function ActiveDeliberation({
                   href={googleShopUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B]/20 bg-white px-3 py-2 text-xs font-semibold text-[#1E293B] transition hover:border-[#D97706] hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+                  className="inline-flex min-h-[44px] touch-manipulation items-center gap-1.5 rounded-xl border border-[#1E293B]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#1E293B] transition hover:border-[#D97706] hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
                 >
                   <ExternalLink className="h-3 w-3 text-slate-500" aria-hidden="true" />
                   Google Shop
@@ -1185,7 +1215,7 @@ function ActiveDeliberation({
                       personalNote,
                     });
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D97706] bg-amber-50 px-3.5 py-2 text-xs font-bold text-[#1E293B] transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+                  className="inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border border-[#D97706] bg-amber-50 px-3.5 py-2 text-xs font-bold text-[#1E293B] transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
                 >
                   <Download className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
                   Download Gift Tag
@@ -1198,7 +1228,7 @@ function ActiveDeliberation({
                     onSaveToNiceList();
                   }}
                   disabled={isSaved}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] ${
+                  className={`inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] ${
                     isSaved
                       ? "cursor-default border-emerald-700/30 bg-emerald-50 text-emerald-800"
                       : "border-[#1E293B]/20 bg-white text-[#1E293B] hover:border-[#D97706] hover:bg-amber-50"
@@ -1219,25 +1249,27 @@ function ActiveDeliberation({
 
                 <button
                   type="button"
+                  disabled={isLoading}
                   onClick={() => {
                     playButtonTick(soundEnabled);
                     setShowVetoBox((prev) => !prev);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#B91C1C]/30 bg-rose-50/70 px-3.5 py-2 text-xs font-bold text-[#B91C1C] transition hover:border-[#B91C1C] hover:bg-rose-100/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]"
+                  className="inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border border-[#B91C1C]/30 bg-rose-50/70 px-3.5 py-2 text-xs font-bold text-[#B91C1C] transition hover:border-[#B91C1C] hover:bg-rose-100/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Ask Elves Again
                 </button>
               </div>
 
-              {/* Inline Veto Drawer */}
+              {/* Inline Veto Drawer (GPU-composited reveal) */}
               <AnimatePresence>
                 {showVetoBox && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden"
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="will-change-transform"
                   >
                     <div className="mt-3.5 rounded-xl border border-[#B91C1C]/25 bg-white p-3.5">
                       <p className="text-xs font-bold tracking-wide text-[#B91C1C] uppercase">
@@ -1248,8 +1280,9 @@ function ActiveDeliberation({
                           <button
                             key={chip}
                             type="button"
+                            disabled={isLoading}
                             onClick={() => handleSubmitObjection(chip)}
-                            className="cursor-pointer rounded-full border border-[#1E293B]/15 bg-[#FAF7F2] px-3 py-1 text-xs font-semibold text-[#1E293B] transition hover:border-[#B91C1C] hover:bg-rose-50 hover:text-[#B91C1C]"
+                            className="min-h-[44px] cursor-pointer touch-manipulation rounded-full border border-[#1E293B]/15 bg-[#FAF7F2] px-3.5 py-2 text-xs font-semibold text-[#1E293B] transition hover:border-[#B91C1C] hover:bg-rose-50 hover:text-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[32px] sm:px-3 sm:py-1"
                           >
                             {chip}
                           </button>
@@ -1268,13 +1301,13 @@ function ActiveDeliberation({
                             }
                           }}
                           placeholder="Or type a custom objection..."
-                          className="w-full rounded-xl border border-[#1E293B]/15 bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#1E293B] placeholder:text-slate-400 focus:border-[#B91C1C] focus:outline-none focus:ring-2 focus:ring-[#B91C1C]/20"
+                          className="min-h-[44px] w-full rounded-xl border border-[#1E293B]/15 bg-[#FAF7F2] px-3 py-2 text-base text-[#1E293B] placeholder:text-slate-400 focus:border-[#B91C1C] focus:outline-none focus:ring-2 focus:ring-[#B91C1C]/20 sm:min-h-0 sm:py-1.5 sm:text-xs"
                         />
                         <button
                           type="button"
-                          disabled={!customObjection.trim()}
+                          disabled={isLoading || !customObjection.trim()}
                           onClick={() => handleSubmitObjection(customObjection)}
-                          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#B91C1C] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#991B1B] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex min-h-[44px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl bg-[#B91C1C] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#991B1B] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-3 sm:py-1.5"
                         >
                           <Send className="h-3 w-3" aria-hidden="true" />
                           Veto
@@ -1300,8 +1333,9 @@ function ActiveDeliberation({
               <button
                 key={bribeOption.bribe}
                 type="button"
+                disabled={isLoading}
                 onClick={() => handleBribeClick(bribeOption)}
-                className="cursor-pointer rounded-full border border-[#D97706]/45 bg-white px-3 py-1 text-[11px] font-semibold text-[#1E293B] shadow-2xs transition hover:border-[#B91C1C] hover:bg-amber-50 hover:text-[#B91C1C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+                className="min-h-[44px] cursor-pointer touch-manipulation rounded-full border border-[#D97706]/45 bg-white px-3.5 py-2 text-xs font-semibold text-[#1E293B] shadow-2xs transition hover:border-[#B91C1C] hover:bg-amber-50 hover:text-[#B91C1C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[32px] sm:px-3 sm:py-1 sm:text-[11px]"
               >
                 {bribeOption.label}
               </button>

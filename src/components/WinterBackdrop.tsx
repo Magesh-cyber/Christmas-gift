@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   GoldenBellsSvg,
   PeppermintStickSvg,
@@ -21,6 +21,7 @@ interface DroppedGift {
   xPercent: number;
   startY: number;
   landBottomPx: number;
+  landY?: number;
   colorIndex: number;
   tilt: number;
 }
@@ -491,6 +492,7 @@ export function WinterBackdrop({
     INITIAL_GROUND_GIFTS,
   );
   const [sparklingGiftId, setSparklingGiftId] = useState<number | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   // Store latest Santa coordinates for synchronized gift drops without React re-renders per frame
   const santaPosRef = useRef<{ xPercent: number; yPx: number }>({
@@ -499,6 +501,7 @@ export function WinterBackdrop({
   });
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
     let rafId = 0;
     const startTime = performance.now();
 
@@ -546,10 +549,11 @@ export function WinterBackdrop({
 
     rafId = window.requestAnimationFrame(animateFlight);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [prefersReducedMotion]);
 
   // Periodically drop wrapped gifts from Santa's sleigh cleanly inside 18%-82% visible ground
   useEffect(() => {
+    if (prefersReducedMotion) return;
     let giftIdCounter = 1;
     const recentPositions: number[] = INITIAL_GROUND_GIFTS.map((g) => g.xPercent);
 
@@ -580,11 +584,17 @@ export function WinterBackdrop({
       const isStraight = id % 2 === 0;
       const tilt = isStraight ? 0 : id % 4 === 1 ? -28 : 28;
 
+      const landBottomPx = isStraight
+        ? 16 + ((id * 7) % 16)
+        : 12 + ((id * 5) % 12);
+      const vh = window.innerHeight || 800;
+
       const newGift: DroppedGift = {
         id,
         xPercent: targetX,
         startY: yPx,
-        landBottomPx: isStraight ? 16 + ((id * 7) % 16) : 12 + ((id * 5) % 12),
+        landBottomPx,
+        landY: vh - (landBottomPx + 32),
         colorIndex: id % GIFT_PALETTES.length,
         tilt,
       };
@@ -599,7 +609,7 @@ export function WinterBackdrop({
     }, 2600);
 
     return () => clearInterval(dropInterval);
-  }, []);
+  }, [prefersReducedMotion]);
 
   return (
     <>
@@ -678,20 +688,20 @@ export function WinterBackdrop({
                   marginLeft: "-16px",
                 }}
                 initial={{
-                  top: gift.startY,
+                  y: gift.startY,
                   opacity: 0.95,
                   rotate: isStraight ? 0 : -18,
                   scale: 0.8,
                 }}
                 animate={{
-                  top: `calc(100vh - ${gift.landBottomPx + 32}px)`,
+                  y: gift.landY ?? gift.startY + 420,
                   opacity: 1,
                   rotate: isStraight ? 0 : [0, 16, -12, gift.tilt],
                   scale: 1,
                 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 1.75, ease: "easeIn" }}
-                className="fixed"
+                className="fixed top-0 will-change-transform"
               >
                 <MiniWrappedGift paletteIndex={gift.colorIndex} size={32} />
               </motion.div>
@@ -726,7 +736,7 @@ export function WinterBackdrop({
         </svg>
 
         {/* Subtle silver rim glow along snowed ground */}
-        <div className="absolute inset-x-0 bottom-12 h-3 bg-gradient-to-t from-transparent to-white/25 blur-sm" />
+        <div className="absolute inset-x-0 bottom-12 h-3 bg-gradient-to-t from-transparent to-white/25" />
 
         {/* Peppermint Candy Sticks & Golden Bells nestled in the Snowed Ground */}
         <PeppermintStickSvg
@@ -781,7 +791,7 @@ export function WinterBackdrop({
               )}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-1 left-1/2 h-1.5 w-7 -translate-x-1/2 rounded-full bg-slate-400/45 blur-[1px]"
+                className="pointer-events-none absolute -bottom-1 left-1/2 h-1.5 w-7 -translate-x-1/2 rounded-full bg-slate-400/40"
               />
               <MiniWrappedGift paletteIndex={gift.colorIndex} size={30} />
             </motion.button>
