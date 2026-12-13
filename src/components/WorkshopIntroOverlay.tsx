@@ -778,9 +778,21 @@ export function WorkshopIntroOverlay({
             {/* Left Snow-Capped Stone Pillar + Coach Lantern */}
             <StonePillar side="left" />
 
-            {/* Double Doors Frame with Real Carved Mahogany Architrave & Molding */}
+            {/* Double Doors Frame with Real Carved Mahogany Architrave & Molding (tappable to enter) */}
             <div
-              className="relative flex flex-1 items-stretch border-x-[10px] border-t-[10px] border-b-[6px] border-[#2C140A] shadow-[inset_0_0_50px_rgba(0,0,0,0.82)] sm:border-x-[16px] sm:border-t-[14px]"
+              role="button"
+              tabIndex={isOpening ? -1 : 0}
+              aria-label="Tap workshop doors to enter Santa's Workshop"
+              onClick={handleEnterClick}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleEnterClick();
+                }
+              }}
+              className={`relative flex flex-1 touch-manipulation items-stretch border-x-[10px] border-t-[10px] border-b-[6px] border-[#2C140A] shadow-[inset_0_0_50px_rgba(0,0,0,0.82)] focus:outline-none sm:border-x-[16px] sm:border-t-[14px] ${
+                isOpening ? "cursor-default" : "cursor-pointer"
+              }`}
               style={{ perspective: "1400px", transformStyle: "preserve-3d" }}
             >
               {/* Warm Ambient Doorway Light Wash from Top Garland Lights */}
@@ -925,7 +937,10 @@ export function WorkshopIntroOverlay({
                 >
                   <motion.button
                     type="button"
-                    onClick={handleEnterClick}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleEnterClick();
+                    }}
                     whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
                     animate={
@@ -943,6 +958,9 @@ export function WorkshopIntroOverlay({
                     <WaxSealBadgeIcon />
                     <span>✨ Enter Santa&apos;s Workshop</span>
                   </motion.button>
+                  <span className="mt-2 block font-sans text-[11px] font-medium tracking-wide text-amber-200/85 drop-shadow sm:hidden">
+                    Tap the doors or button to enter
+                  </span>
                 </motion.div>
               </motion.div>
 

@@ -547,7 +547,7 @@ function SantaDeliveryBox({
         {/* Replay Voice Button */}
         <button
           type="button"
-          onClick={() => playDeliveryFanfare(true)}
+          onClick={() => playDeliveryFanfare(true, true)}
           className="mt-4 inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-amber-300/35 bg-[#FAF7F2]/12 px-4 py-2 text-xs font-medium tracking-wide text-amber-100 shadow-sm transition hover:border-amber-300/60 hover:bg-[#FAF7F2]/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
         >
           <span>🔊 Merry Christmas!</span>
@@ -814,7 +814,7 @@ function ActiveDeliberation({
     playButtonTick(soundEnabled);
     setVisibleCount(result.debate_messages.length);
     setIsDeliveryReady(true);
-    playDeliveryFanfare(soundEnabled);
+    playDeliveryFanfare(soundEnabled, true);
   };
 
   const handleUnwrapPresent = () => {

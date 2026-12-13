@@ -9,6 +9,8 @@ interface WorkshopAudioState {
   currentStep: number;
   speechTimeoutId: ReturnType<typeof setTimeout> | null;
   duckRestoreTimeoutId: ReturnType<typeof setTimeout> | null;
+  cachedVoices: SpeechSynthesisVoice[];
+  voicesListenerBound: boolean;
 }
 
 const GLOBAL_AUDIO_KEY = "__santasWorkshopAudioState_v1";
@@ -25,9 +27,44 @@ function getState(): WorkshopAudioState {
       currentStep: 0,
       speechTimeoutId: null,
       duckRestoreTimeoutId: null,
+      cachedVoices: [],
+      voicesListenerBound: false,
     };
   }
   return g[GLOBAL_AUDIO_KEY];
+}
+
+function warmUpVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    return [];
+  }
+  const st = getState();
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth) return st.cachedVoices;
+
+    if (!st.voicesListenerBound && typeof synth.addEventListener === "function") {
+      st.voicesListenerBound = true;
+      synth.addEventListener("voiceschanged", () => {
+        try {
+          const list = synth.getVoices();
+          if (Array.isArray(list) && list.length > 0) {
+            st.cachedVoices = list;
+          }
+        } catch {
+          // Ignore mobile voice enumeration errors
+        }
+      });
+    }
+
+    const voices = synth.getVoices();
+    if (Array.isArray(voices) && voices.length > 0) {
+      st.cachedVoices = voices;
+    }
+  } catch {
+    // Ignore mobile speechSynthesis errors
+  }
+  return st.cachedVoices;
 }
 
 // Classic cozy Christmas melody (Jingle Bells + We Wish You a Merry Christmas)
@@ -148,6 +185,7 @@ function getAudioContext(): AudioContext | null {
 }
 
 export function unlockAudio(): boolean {
+  warmUpVoices();
   const ctx = getAudioContext();
   if (!ctx) return false;
   if (ctx.state === "suspended") {
@@ -444,25 +482,37 @@ export function playSleighBells(enabled = true, delayOffset = 0): void {
   });
 }
 
+interface VoiceSelection {
+  voice: SpeechSynthesisVoice | null;
+  isConfirmedMale: boolean;
+}
+
 function selectSoftMaleVoice(
   voices: SpeechSynthesisVoice[],
-): SpeechSynthesisVoice | null {
-  if (voices.length === 0) return null;
+): VoiceSelection {
+  if (voices.length === 0) {
+    return { voice: null, isConfirmedMale: false };
+  }
 
   const englishVoices = voices.filter((v) =>
     v.lang.toLowerCase().startsWith("en"),
   );
   const pool = englishVoices.length > 0 ? englishVoices : voices;
 
+  // Exclude desktop and mobile (iOS / Android) default female voices
   const femalePattern =
-    /\b(female|zira|hazel|susan|aria|jenny|samantha|victoria|karen|libby|sonia|natasha|michelle|emma|ava|olivia|clara|eva|catherine|heather|linda|monica)\b/i;
+    /\b(female|zira|hazel|susan|aria|jenny|samantha|victoria|karen|libby|sonia|natasha|michelle|emma|ava|olivia|clara|eva|catherine|heather|linda|monica|moira|tessa|fiona|veena|serena|martha|stephanie|kate|nicky|flo|shelley|kathy)\b|google us english|en[-_]us[-_]x[-_](sfg|tpf|iog)|en[-_]gb[-_]x[-_](gba|gbc|rja)/i;
 
   const malePreferredPatterns = [
     /\bandrew\b.*\bnatural\b|\bnatural\b.*\bandrew\b/i,
     /\bbrian\b.*\bnatural\b|\bnatural\b.*\bbrian\b/i,
     /\bguy\b.*\bnatural\b|\bnatural\b.*\bguy\b/i,
     /\bryan\b.*\bnatural\b|\bnatural\b.*\bryan\b/i,
+    /google uk english male/i,
     /uk english male/i,
+    /en[-_]us[-_]x[-_](tpd|iol|iom)/i,
+    /en[-_]gb[-_]x[-_](rjs|gbd)/i,
+    /en[-_]au[-_]x[-_](aub|aud)/i,
     /\bgeorge\b/i,
     /\bdaniel\b/i,
     /\bandrew\b/i,
@@ -472,6 +522,17 @@ function selectSoftMaleVoice(
     /\bsteffan\b/i,
     /\bchristopher\b/i,
     /\beric\b/i,
+    /\baaron\b/i,
+    /\barthur\b/i,
+    /\boliver\b/i,
+    /\bgordon\b/i,
+    /\breed\b/i,
+    /\beddy\b/i,
+    /\brocko\b/i,
+    /\bfred\b/i,
+    /\brishi\b/i,
+    /\bgrandpa\b/i,
+    /\blee\b/i,
     /\balex\b/i,
     /\bmark\b/i,
     /\bdavid\b/i,
@@ -482,10 +543,16 @@ function selectSoftMaleVoice(
     const match = pool.find(
       (v) => !femalePattern.test(v.name) && pattern.test(v.name),
     );
-    if (match) return match;
+    if (match) {
+      return { voice: match, isConfirmedMale: true };
+    }
   }
 
-  return pool.find((v) => !femalePattern.test(v.name)) ?? pool[0];
+  const nonFemaleFallback = pool.find((v) => !femalePattern.test(v.name)) ?? null;
+  if (nonFemaleFallback) {
+    return { voice: nonFemaleFallback, isConfirmedMale: false };
+  }
+  return { voice: pool[0] ?? null, isConfirmedMale: false };
 }
 
 export function playSantaVoice(enabled = true): void {
@@ -496,19 +563,19 @@ export function playSantaVoice(enabled = true): void {
     const synth = window.speechSynthesis;
     if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
 
-    const voices = synth.getVoices();
-    // Skip blocking TTS if mobile browser has no voices registered yet
-    if (!Array.isArray(voices)) return;
+    const voices = warmUpVoices();
+    const { voice: chosenVoice, isConfirmedMale } = selectSoftMaleVoice(voices);
 
     duckChristmasMusic(2100, 0.12);
     synth.cancel();
 
     const utterance = new SpeechSynthesisUtterance("Merry Christmas!");
-    utterance.pitch = 0.96;
-    utterance.rate = 0.92;
+    // Keep exact soft male tone on desktop/confirmed male voices; warm pitch gently if mobile only has neutral/default voice
+    utterance.pitch = isConfirmedMale ? 0.96 : 0.78;
+    utterance.rate = isConfirmedMale ? 0.92 : 0.9;
     utterance.volume = 0.72;
+    utterance.lang = chosenVoice?.lang || "en-US";
 
-    const chosenVoice = selectSoftMaleVoice(voices);
     if (chosenVoice) {
       utterance.voice = chosenVoice;
     }
@@ -523,7 +590,7 @@ export function playSantaVoice(enabled = true): void {
           // Ignore cleanup errors
         }
       }
-    }, 3200);
+    }, 4500);
 
     const markSettled = () => {
       if (!settled) {
@@ -540,13 +607,19 @@ export function playSantaVoice(enabled = true): void {
   }
 }
 
-export function playDeliveryFanfare(enabled = true): void {
+export function playDeliveryFanfare(enabled = true, immediate = false): void {
   if (!enabled) return;
 
   const st = getState();
   stopSantaVoice();
   duckChristmasMusic(2300, 0.12);
   playSleighBells(true, 0);
+
+  if (immediate) {
+    // Run synchronously inside the user tap so iOS Safari / mobile Chrome never blocks TTS
+    playSantaVoice(true);
+    return;
+  }
 
   st.speechTimeoutId = setTimeout(() => {
     playSantaVoice(true);
