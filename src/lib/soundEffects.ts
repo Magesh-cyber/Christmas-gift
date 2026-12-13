@@ -11,6 +11,9 @@ interface WorkshopAudioState {
   duckRestoreTimeoutId: ReturnType<typeof setTimeout> | null;
   cachedVoices: SpeechSynthesisVoice[];
   voicesListenerBound: boolean;
+  musicDesired: boolean;
+  pausedByBackground: boolean;
+  lifecycleListenersBound: boolean;
 }
 
 const GLOBAL_AUDIO_KEY = "__santasWorkshopAudioState_v1";
@@ -29,6 +32,9 @@ function getState(): WorkshopAudioState {
       duckRestoreTimeoutId: null,
       cachedVoices: [],
       voicesListenerBound: false,
+      musicDesired: false,
+      pausedByBackground: false,
+      lifecycleListenersBound: false,
     };
   }
   return g[GLOBAL_AUDIO_KEY];
@@ -158,6 +164,10 @@ const CHRISTMAS_MELODY: Array<[number, number, number]> = [
 
 const EIGHTH_NOTE_SEC = 0.245;
 
+function isPageHidden(): boolean {
+  return typeof document !== "undefined" && Boolean(document.hidden);
+}
+
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const st = getState();
@@ -178,14 +188,88 @@ function getAudioContext(): AudioContext | null {
     st.musicBusGain.connect(st.audioCtx.destination);
   }
 
-  if (st.audioCtx.state === "suspended") {
+  if (st.audioCtx.state === "suspended" && !isPageHidden()) {
     void st.audioCtx.resume().catch(() => {});
   }
   return st.audioCtx;
 }
 
+function pauseAudioForBackground(): void {
+  const st = getState();
+  if (st.musicIsPlaying || st.musicDesired) {
+    st.pausedByBackground = true;
+  }
+  st.musicIsPlaying = false;
+
+  if (st.musicIntervalId !== null) {
+    clearInterval(st.musicIntervalId);
+    st.musicIntervalId = null;
+  }
+  if (st.duckRestoreTimeoutId !== null) {
+    clearTimeout(st.duckRestoreTimeoutId);
+    st.duckRestoreTimeoutId = null;
+  }
+
+  if (st.audioCtx) {
+    if (st.musicBusGain) {
+      const now = st.audioCtx.currentTime;
+      st.musicBusGain.gain.cancelScheduledValues(now);
+      st.musicBusGain.gain.setValueAtTime(0.0001, now);
+    }
+    if (st.audioCtx.state === "running") {
+      void st.audioCtx.suspend().catch(() => {});
+    }
+  }
+
+  stopSantaVoice();
+}
+
+function resumeAudioFromBackground(): void {
+  if (isPageHidden()) return;
+  const st = getState();
+  if (!st.pausedByBackground || !st.musicDesired) return;
+  st.pausedByBackground = false;
+  startChristmasMusic();
+}
+
+function bindBackgroundLifecycle(): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  const st = getState();
+  if (st.lifecycleListenersBound) return;
+  st.lifecycleListenersBound = true;
+
+  const handleVisibility = () => {
+    if (document.hidden) {
+      pauseAudioForBackground();
+    } else {
+      resumeAudioFromBackground();
+    }
+  };
+
+  document.addEventListener("visibilitychange", handleVisibility);
+  document.addEventListener("freeze", pauseAudioForBackground);
+  window.addEventListener("pagehide", pauseAudioForBackground);
+  window.addEventListener("pageshow", () => {
+    if (!document.hidden) {
+      resumeAudioFromBackground();
+    }
+  });
+
+  // On mobile/touch browsers, also suspend immediately on blur (minimize/screen lock)
+  if (window.matchMedia?.("(pointer: coarse)")?.matches) {
+    window.addEventListener("blur", pauseAudioForBackground);
+    window.addEventListener("focus", () => {
+      if (!document.hidden) {
+        resumeAudioFromBackground();
+      }
+    });
+  }
+}
+
 export function unlockAudio(): boolean {
+  bindBackgroundLifecycle();
   warmUpVoices();
+  if (isPageHidden()) return false;
   const ctx = getAudioContext();
   if (!ctx) return false;
   if (ctx.state === "suspended") {
@@ -286,8 +370,16 @@ function scheduleMusicStep(
 
 export function startChristmasMusic(): void {
   if (typeof window === "undefined") return;
-  const ctx = getAudioContext();
+  bindBackgroundLifecycle();
   const st = getState();
+  st.musicDesired = true;
+
+  if (isPageHidden()) {
+    st.pausedByBackground = true;
+    return;
+  }
+
+  const ctx = getAudioContext();
   if (!ctx || !st.musicBusGain) return;
 
   if (st.musicIsPlaying && st.musicIntervalId !== null) {
@@ -303,6 +395,7 @@ export function startChristmasMusic(): void {
     st.musicIntervalId = null;
   }
 
+  st.pausedByBackground = false;
   st.musicIsPlaying = true;
   st.nextNoteTime = ctx.currentTime + 0.06;
 
@@ -313,6 +406,10 @@ export function startChristmasMusic(): void {
   }
 
   st.musicIntervalId = setInterval(() => {
+    if (isPageHidden()) {
+      pauseAudioForBackground();
+      return;
+    }
     const active = getState();
     const activeCtx = active.audioCtx;
     const bus = active.musicBusGain;
@@ -363,6 +460,8 @@ export function stopSantaVoice(): void {
 
 export function stopChristmasMusic(): void {
   const st = getState();
+  st.musicDesired = false;
+  st.pausedByBackground = false;
   st.musicIsPlaying = false;
   if (st.musicIntervalId !== null) {
     clearInterval(st.musicIntervalId);
